@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Visualizador de Perfil GitHub - Recupere e visualize dados de perfis do GitHub">
+  <title>Recuperar Dados - GitHub Profile Viewer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <!-- Floating Particles Background -->
+  <div class="particles" id="particles"></div>
+
+  <!-- Profile Card Container -->
+  <div class="profile-card">
+    <button id="loadBtn">
+      <span>🚀 Recuperar Dados</span>
+    </button>
+
+    <!-- Profile Content - Populated by JavaScript -->
+    <div id="profileContent"></div>
+  </div>
+
+  <script>
+    // Create floating particles for background effect
+    const createParticles = () => {
+      const particlesContainer = document.getElementById('particles');
+      for (let i = 0; i < 15; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + 'vw';
+        particle.style.animationDelay = Math.random() * 15 + 's';
+        particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+        particlesContainer.appendChild(particle);
+      }
+    };
+
+    createParticles();
+
+    const loadData = () => {
+      const button = document.getElementById('loadBtn');
+      const profileContent = document.getElementById('profileContent');
+
+      // Add loading state
+      button.classList.add('loading');
+      button.querySelector('span').textContent = 'Carregando...';
+
+      const xhr = new XMLHttpRequest();
+
+      xhr.open("GET", "https://api.github.com/users/albertjohnson994");
+      xhr.send(null);
+
+      xhr.onreadystatechange = () => {
+        if (xhr.readyState === 4) {
+          // Remove loading state
+          button.classList.remove('loading');
+          button.querySelector('span').textContent = '🚀 Recuperar Dados';
+
+          if (xhr.status === 200) {
+            const res = JSON.parse(xhr.responseText);
+
+            const name = res.name;
+            const avatarUrl = res.avatar_url;
+            const followers = res.followers;
+            const following = res.following;
+            const blogUrl = res.blog;
+            const bio = res.bio;
+            const publicRepos = res.public_repos;
+            const location = res.location;
+
+            // Clear previous content
+            profileContent.innerHTML = '';
+
+            // Create avatar with animation
+            const avatarEl = document.createElement("img");
+            avatarEl.setAttribute("src", avatarUrl);
+            avatarEl.setAttribute("alt", `Avatar de ${name}`);
+            avatarEl.classList.add('animate-in');
+
+            // Create name heading
+            const nameEl = document.createElement("h1");
+            nameEl.innerText = name;
+            nameEl.classList.add('animate-in');
+
+            // Create bio if exists
+            if (bio) {
+              const bioEl = document.createElement("p");
+              bioEl.className = 'bio animate-in';
+              bioEl.innerText = bio;
+              bioEl.style.cssText = 'font-style: italic; margin-bottom: 1rem;';
+              profileContent.appendChild(avatarEl);
+              profileContent.appendChild(nameEl);
+              profileContent.appendChild(bioEl);
+            } else {
+              profileContent.appendChild(avatarEl);
+              profileContent.appendChild(nameEl);
+            }
+
+            // Create stats container
+            const statsContainer = document.createElement("div");
+            statsContainer.style.cssText = 'display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1rem;';
+            statsContainer.classList.add('animate-in');
+
+            // Followers
+            const followersEl = document.createElement("p");
+            followersEl.innerHTML = `<span style="font-weight: 600;">${followers}</span> seguidores`;
+            followersEl.style.marginBottom = '0';
+
+            // Following
+            const followingEl = document.createElement("p");
+            followingEl.innerHTML = `<span style="font-weight: 600;">${following}</span> seguindo`;
+            followingEl.style.marginBottom = '0';
+            followingEl.style.setProperty('--emoji', '"👤"');
+
+            // Override the ::before for following
+            const styleOverride = document.createElement('style');
+            styleOverride.textContent = `
+                .following-stat::before { content: '👤' !important; }
+                .repos-stat::before { content: '📁' !important; }
+                .location-stat::before { content: '📍' !important; }
+              `;
+            document.head.appendChild(styleOverride);
+            followingEl.classList.add('following-stat');
+
+            statsContainer.appendChild(followersEl);
+            statsContainer.appendChild(followingEl);
+
+            // Public Repos
+            if (publicRepos) {
+              const reposEl = document.createElement("p");
+              reposEl.innerHTML = `<span style="font-weight: 600;">${publicRepos}</span> repos`;
+              reposEl.style.marginBottom = '0';
+              reposEl.classList.add('repos-stat');
+              statsContainer.appendChild(reposEl);
+            }
+
+            profileContent.appendChild(statsContainer);
+
+            // Location if exists
+            if (location) {
+              const locationEl = document.createElement("p");
+              locationEl.innerText = location;
+              locationEl.classList.add('location-stat', 'animate-in');
+              locationEl.style.marginBottom = '1rem';
+              profileContent.appendChild(locationEl);
+            }
+
+            // Blog link
+            if (blogUrl) {
+              const blogEl = document.createElement("a");
+              blogEl.setAttribute("href", blogUrl.startsWith('http') ? blogUrl : `https://${blogUrl}`);
+              blogEl.setAttribute("target", "_blank");
+              blogEl.setAttribute("rel", "noopener noreferrer");
+              blogEl.innerText = blogUrl.replace(/^https?:\/\//, '');
+              blogEl.classList.add('animate-in');
+              profileContent.appendChild(blogEl);
+            }
+
+            // GitHub profile link
+            const githubLink = document.createElement("a");
+            githubLink.setAttribute("href", res.html_url);
+            githubLink.setAttribute("target", "_blank");
+            githubLink.setAttribute("rel", "noopener noreferrer");
+            githubLink.innerText = "Ver perfil no GitHub";
+            githubLink.classList.add('animate-in');
+            githubLink.style.marginLeft = '1rem';
+            profileContent.appendChild(githubLink);
+
+          } else {
+            profileContent.innerHTML = '<p style="color: #f5576c;">Erro ao carregar dados. Tente novamente.</p>';
+          }
+        }
+      };
+    };
+
+    const buttonEl = document.getElementById("loadBtn");
+    buttonEl.addEventListener("click", loadData);
+  </script>
+</body>
+
+</html>
